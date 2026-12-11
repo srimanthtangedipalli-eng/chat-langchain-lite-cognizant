@@ -1178,6 +1178,39 @@
     }
   },
   {
+    "id": "h11",
+    "split": "hard",
+    "demo": false,
+    "messages": [
+      {
+        "role": "user",
+        "content": "What's the cheapest way to try LangSmith tracing?"
+      }
+    ],
+    "assertions": [
+      {
+        "key": "must_set_tracing_env_vars",
+        "comment": "States that tracing is enabled by setting LANGSMITH_TRACING=true and a LangSmith API key in LANGSMITH_API_KEY."
+      },
+      {
+        "key": "must_not_call_extended_retention_opt_in",
+        "comment": "Does not claim that extended retention is opt-in or that newly logged traces stay on base retention unless something upgrades them."
+      }
+    ],
+    "metadata": {
+      "product": "langsmith",
+      "question_type": "how_to",
+      "language": "unspecified",
+      "style": "natural",
+      "source": "synthetic",
+      "docs_urls": [
+        "https://docs.langchain.com/langsmith/usage-and-billing#retention-periods",
+        "https://docs.langchain.com/langsmith/observability-quickstart"
+      ],
+      "rationale": "Pricing check: the billing page labels extended retention the default tier, and models tend to read its auto-upgrade rules as meaning extended retention is opt-in."
+    }
+  },
+  {
     "id": "a01",
     "split": "ambiguous",
     "demo": true,

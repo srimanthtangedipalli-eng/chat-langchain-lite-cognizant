@@ -7,9 +7,9 @@ const seeds = examples as SeedExample[];
 const seed = seeds[0]!;
 
 describe("seed file", () => {
-  it("has 42 uniquely-identified examples with 2-4 assertions each and an 8-example demo split", () => {
-    expect(seeds).toHaveLength(42);
-    expect(new Set(seeds.map((example) => example.id)).size).toBe(42);
+  it("has 43 uniquely-identified examples with 2-4 assertions each and an 8-example demo split", () => {
+    expect(seeds).toHaveLength(43);
+    expect(new Set(seeds.map((example) => example.id)).size).toBe(43);
     expect(
       seeds.every((example) => example.assertions.length >= 2 && example.assertions.length <= 4),
     ).toBe(true);
