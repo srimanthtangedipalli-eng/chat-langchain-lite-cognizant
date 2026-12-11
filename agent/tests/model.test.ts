@@ -1,4 +1,5 @@
 import { ChatAnthropic } from "@langchain/anthropic";
+import { AIMessage } from "@langchain/core/messages";
 import { ChatOpenAI } from "@langchain/openai";
 import { describe, expect, it } from "vitest";
 
@@ -11,6 +12,9 @@ import {
   gatewayApiKey,
   gptLunaOptions,
   modelOptions,
+  TRUNCATION_NOTICE,
+  truncationNoticeMiddleware,
+  withTruncationNotice,
 } from "../model.js";
 
 describe("gatewayApiKey", () => {
@@ -37,6 +41,10 @@ describe("modelOptions", () => {
   it("disables extended thinking", () => {
     expect(options.thinking).toEqual({ type: "disabled" });
   });
+
+  it("leaves room for long multi-section answers", () => {
+    expect(options.maxTokens).toBe(4096);
+  });
 });
 
 describe("chooseModel", () => {
@@ -57,6 +65,7 @@ describe("gptLunaOptions", () => {
   });
 
   it("matches the Anthropic model's output budget with reasoning off", () => {
+    expect(options.maxTokens).toBe(4096);
     expect(options.maxTokens).toBe(modelOptions({ LANGSMITH_GATEWAY_API_KEY: "g" }).maxTokens);
     expect(options.reasoning).toEqual({ effort: "none" });
   });
@@ -68,5 +77,59 @@ describe("createModel", () => {
   it("builds the chosen provider's chat model", () => {
     expect(createModel(env)).toBeInstanceOf(ChatAnthropic);
     expect(createModel(env, "gpt-6-luna")).toBeInstanceOf(ChatOpenAI);
+  });
+});
+
+describe("withTruncationNotice", () => {
+  it("flags an Anthropic answer that stopped at max_tokens, streamed or not", () => {
+    const streamed = new AIMessage({
+      content: "```python\nagent = create_agent(",
+      additional_kwargs: { stop_reason: "max_tokens" },
+    });
+    const invoked = new AIMessage({
+      content: [{ type: "text", text: "Step 1" }],
+      response_metadata: { stop_reason: "max_tokens" },
+    });
+    expect(withTruncationNotice(streamed).text).toBe(
+      "```python\nagent = create_agent(" + TRUNCATION_NOTICE,
+    );
+    expect(withTruncationNotice(invoked).text).toBe("Step 1" + TRUNCATION_NOTICE);
+  });
+
+  it("flags an OpenAI answer that stopped at length", () => {
+    const message = new AIMessage({
+      content: "Step 1",
+      response_metadata: { finish_reason: "length" },
+    });
+    expect(withTruncationNotice(message).text).toBe("Step 1" + TRUNCATION_NOTICE);
+  });
+
+  it("leaves completed answers and tool calls alone", () => {
+    const done = new AIMessage({
+      content: "All done",
+      response_metadata: { stop_reason: "end_turn" },
+    });
+    const openaiDone = new AIMessage({
+      content: "All done",
+      response_metadata: { finish_reason: "stop" },
+    });
+    const toolCall = new AIMessage({
+      content: "",
+      tool_calls: [{ id: "1", name: "search", args: {} }],
+      response_metadata: { stop_reason: "max_tokens" },
+    });
+    expect(withTruncationNotice(done).text).toBe("All done");
+    expect(withTruncationNotice(openaiDone).text).toBe("All done");
+    expect(withTruncationNotice(toolCall)).toBe(toolCall);
+  });
+
+  it("is applied to every model response by the middleware", async () => {
+    type Hook = (request: unknown, handler: () => Promise<AIMessage>) => Promise<AIMessage>;
+    const { wrapModelCall } = truncationNoticeMiddleware() as unknown as { wrapModelCall: Hook };
+    const cut = new AIMessage({
+      content: "Step 1",
+      additional_kwargs: { stop_reason: "max_tokens" },
+    });
+    expect((await wrapModelCall({}, async () => cut)).text).toBe("Step 1" + TRUNCATION_NOTICE);
   });
 });
