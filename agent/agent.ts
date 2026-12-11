@@ -4,6 +4,7 @@ import { defineDeepAgent, type ManagedServerRuntime } from "managed-deepagents";
 import { z } from "zod";
 
 import { accessMiddleware, accessPolicy } from "./access.js";
+import { docsResultsMiddleware } from "./docs-results.js";
 import { chooseModel, createModel, MODEL_CHOICES } from "./model.js";
 
 // Docs searches must stay in the root trace, where evaluators read them; the built-in
@@ -24,6 +25,7 @@ export function agent(runtime: ManagedServerRuntime) {
     contextSchema,
     middleware: [
       accessMiddleware(accessPolicy(process.env)),
+      docsResultsMiddleware(),
       modelCallLimitMiddleware({ runLimit: 25, exitBehavior: "end" }),
     ],
   });
