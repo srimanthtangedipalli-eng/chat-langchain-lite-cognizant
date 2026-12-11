@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { contentText, finalAnswer, joinRun, looksInformal, usedWholeBudget } from "../src/agent.ts";
+import {
+  AGENT_OUTPUT_LIMIT,
+  contentText,
+  finalAnswer,
+  joinRun,
+  looksInformal,
+  usedWholeBudget,
+} from "../src/agent.ts";
 import { fakeApi } from "./fake-api.ts";
 
 describe("finalAnswer", () => {
@@ -25,6 +32,11 @@ describe("usedWholeBudget / looksInformal", () => {
   it("flags a reply that used the whole output budget", () => {
     expect(usedWholeBudget({ text: "", outputTokens: 900 }, 900)).toBe(true);
     expect(usedWholeBudget({ text: "", outputTokens: 640 }, 900)).toBe(false);
+  });
+
+  it("measures replies against the agent's 4096-token output budget", () => {
+    expect(usedWholeBudget({ text: "", outputTokens: 900 }, AGENT_OUTPUT_LIMIT)).toBe(false);
+    expect(usedWholeBudget({ text: "", outputTokens: 4096 }, AGENT_OUTPUT_LIMIT)).toBe(true);
   });
 
   it("flags emoji as informal", () => {
